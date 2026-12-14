@@ -1,0 +1,186 @@
+### Запросы для проверки API (расширение REST Client)
+### Сначала выполнить вход admin и reader, токены сохраняются в переменные ниже
+### Пароль admin должен совпадать с SEED_ADMIN_PASSWORD в .env
+
+@baseUrl = http://localhost:3000/api
+
+### Health
+GET {{baseUrl}}/health
+
+### ---------- AUTH ----------
+
+### Регистрация (роль всегда USER)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "ivan@example.kz",
+  "name": "Иван Петров",
+  "password": "Password1"
+}
+
+### Вход администратора
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@library.local",
+  "password": "Admin12345"
+}
+
+### Вход читателя
+# @name userLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "reader@library.local",
+  "password": "Reader12345"
+}
+
+### Переменные с токенами (заполняются после выполнения двух запросов входа)
+@adminToken = {{adminLogin.response.body.token}}
+@userToken = {{userLogin.response.body.token}}
+
+### Текущий пользователь
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{userToken}}
+
+### ---------- BOOKS (основная сущность, CRUD) ----------
+
+### Список книг (guest)
+GET {{baseUrl}}/books?page=1&limit=10&search=толстой
+
+### Книга по id (include: author, genre, createdBy, copies)
+GET {{baseUrl}}/books/1
+
+### Экземпляры книги (связанная сущность)
+GET {{baseUrl}}/books/1/copies
+
+### Создать книгу (admin) -> 201
+# @name createBook
+POST {{baseUrl}}/books
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Мастер и Маргарита",
+  "isbn": "978-5-17-090630-0",
+  "publishedYear": 1967,
+  "pages": 480,
+  "authorId": 1,
+  "genreId": 1
+}
+###
+@bookId = {{createBook.response.body.id}}
+
+### Обновить книгу (admin) -> 200
+PATCH {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "pages": 512
+}
+
+### Создать книгу как user -> 403
+POST {{baseUrl}}/books
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "Запрещено",
+  "isbn": "9780000000002",
+  "authorId": 1,
+  "genreId": 1
+}
+
+### Удалить книгу (admin) -> 200
+DELETE {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{adminToken}}
+
+### ---------- COPIES ----------
+
+### Свободные экземпляры
+GET {{baseUrl}}/copies?status=AVAILABLE
+
+### Взять экземпляр (user)
+POST {{baseUrl}}/copies/1/borrow
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "days": 14
+}
+
+### Мои экземпляры
+GET {{baseUrl}}/copies/my
+Authorization: Bearer {{userToken}}
+
+### Экземпляр глазами admin (видно заёмщика)
+GET {{baseUrl}}/copies/1
+Authorization: Bearer {{adminToken}}
+
+### Вернуть экземпляр
+POST {{baseUrl}}/copies/1/return
+Authorization: Bearer {{userToken}}
+
+### Добавить экземпляр (admin)
+POST {{baseUrl}}/copies
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-00100",
+  "bookId": 1,
+  "location": "Зал 2, стеллаж 1"
+}
+
+### ---------- AUTHORS / GENRES ----------
+
+### Автор с его книгами
+GET {{baseUrl}}/authors/1
+
+### Создать автора (admin)
+POST {{baseUrl}}/authors
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Михаил Булгаков",
+  "birthYear": 1891,
+  "country": "Россия"
+}
+
+### Жанры
+GET {{baseUrl}}/genres
+
+### Создать жанр (admin)
+POST {{baseUrl}}/genres
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Детектив",
+  "description": "Расследование преступлений"
+}
+
+### ---------- USERS (admin) ----------
+
+### Список пользователей
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+
+### То же как user -> 403
+GET {{baseUrl}}/users
+Authorization: Bearer {{userToken}}
+
+### Сменить роль
+PATCH {{baseUrl}}/users/2/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "USER"
+}

@@ -1,0 +1,118 @@
+// Схема базы данных системы управления библиотекой.
+// Сущности: User, Author, Genre, Book, BookCopy.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Роли пользователей. Публичная регистрация всегда назначает USER.
+enum Role {
+  USER
+  ADMIN
+}
+
+// Состояние физического экземпляра книги.
+enum CopyStatus {
+  AVAILABLE // на полке, можно взять
+  BORROWED  // выдан читателю
+  LOST      // утерян
+  WRITTEN_OFF // списан
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  name         String
+  role         Role       @default(USER)
+  passwordHash String     @map("password_hash")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  booksCreated  Book[]     @relation("BookCreatedBy")
+  borrowedCopies BookCopy[] @relation("CopyBorrower")
+
+  @@map("users")
+}
+
+model Author {
+  id        Int      @id @default(autoincrement())
+  fullName  String   @map("full_name")
+  birthYear Int?     @map("birth_year")
+  country   String?
+  bio       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  books Book[]
+
+  @@map("authors")
+}
+
+model Genre {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  books Book[]
+
+  @@map("genres")
+}
+
+// Основная сущность: книга (издание) в каталоге.
+model Book {
+  id            Int      @id @default(autoincrement())
+  title         String
+  isbn          String   @unique
+  publishedYear Int?     @map("published_year")
+  pages         Int?
+  description   String?
+
+  // Внешние ключи
+  authorId    Int  @map("author_id")
+  genreId     Int  @map("genre_id")
+  createdById Int? @map("created_by_id") // берётся из JWT, а не из тела запроса
+
+  author    Author @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  genre     Genre  @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  createdBy User?  @relation("BookCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  copies BookCopy[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([authorId])
+  @@index([genreId])
+  @@map("books")
+}
+
+// Физический экземпляр книги с инвентарным номером.
+model BookCopy {
+  id              Int        @id @default(autoincrement())
+  inventoryNumber String     @unique @map("inventory_number")
+  status          CopyStatus @default(AVAILABLE)
+  location        String?    // полка / зал
+
+  bookId Int  @map("book_id")
+  book   Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  // Кто взял экземпляр. Заполняется сервером из req.user.id
+  borrowerId Int?      @map("borrower_id")
+  borrower   User?     @relation("CopyBorrower", fields: [borrowerId], references: [id], onDelete: SetNull)
+  borrowedAt DateTime? @map("borrowed_at")
+  dueDate    DateTime? @map("due_date")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([bookId])
+  @@index([borrowerId])
+  @@map("book_copies")
+}

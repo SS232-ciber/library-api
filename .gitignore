@@ -1,0 +1,21 @@
+# Зависимости
+node_modules/
+
+# Секреты и локальная конфигурация
+.env
+.env.*
+!.env.example
+
+# Логи и системные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

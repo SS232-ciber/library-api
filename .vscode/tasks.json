@@ -1,0 +1,52 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Первичная настройка (npm run setup)",
+      "type": "shell",
+      "command": "npm run setup",
+      "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" }
+    },
+    {
+      "label": "2. Запустить сервер (npm run dev)",
+      "type": "shell",
+      "command": "npm run dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "Установить зависимости (npm install)",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma: применить миграции",
+      "type": "shell",
+      "command": "npx prisma migrate dev",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma: заполнить БД (seed)",
+      "type": "shell",
+      "command": "npx prisma db seed",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma: сбросить БД и заполнить заново",
+      "type": "shell",
+      "command": "npx prisma migrate reset",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prisma Studio (просмотр таблиц в браузере)",
+      "type": "shell",
+      "command": "npx prisma studio",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

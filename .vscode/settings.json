@@ -1,0 +1,13 @@
+{
+  "files.encoding": "utf8",
+  "editor.tabSize": 2,
+  "files.exclude": {
+    "**/node_modules": true
+  },
+  "[prisma]": {
+    "editor.defaultFormatter": "Prisma.prisma",
+    "editor.formatOnSave": true
+  },
+  "rest-client.previewOption": "exchange",
+  "terminal.integrated.defaultProfile.windows": "PowerShell"
+}
